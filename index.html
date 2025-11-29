@@ -1,0 +1,873 @@
+<!-- ============================================================================== -->
+<!-- === RESTAURANT ORDERING SYSTEM: SINGLE-FILE HTML, CSS, and JAVASCRIPT === -->
+<!-- ============================================================================== -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mama's Kitchen Filipino Bistro</title>
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind Configuration
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Custom Filipino Restaurant Colors: Maroon/Gold
+                        filipinoMaroon: '#800000', // Rich Maroon/Deep Red
+                        // UPDATED: Changed filipinoGold to a darker shade for better readability
+                        filipinoGold: '#DAA520', // Goldenrod (Better contrast than bright gold)
+                        darkbg: '#1f2937', // Tailwind gray-800
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for Filipino Bistro Aesthetic */
+        .text-primary { color: #800000; } /* Maroon */
+        .bg-primary { background-color: #800000; } /* Maroon */
+        .text-secondary { color: #DAA520; } /* Goldenrod */
+        
+        body {
+            background-color: #f8f8f8; /* Off-white background */
+        }
+        
+        /* Main kiosk card with thick maroon border */
+        .kiosk-card {
+            border: 4px solid #800000; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            background-color: #fcfcfc; 
+        }
+        
+        /* Clickable Menu Item Styling (Applied to all grid items now) */
+        .menu-item-card {
+            transition: all 0.2s ease;
+            border-left: 5px solid transparent;
+        }
+        .menu-item-card:hover {
+            box-shadow: 0 4px 12px rgba(128, 0, 0, 0.25);
+            transform: translateY(-2px);
+            cursor: pointer;
+            border-left: 5px solid #FFD700; /* Original Gold highlight on hover */
+        }
+        
+        /* Customization Modal Option Styling */
+        .custom-option-label {
+            transition: background-color 0.1s;
+            border: 1px solid #e5e7eb;
+        }
+        /* UPDATED: Modal option background for selected item */
+        .custom-option-label:has(input:checked) {
+            background-color: #fff4d9; /* Lighter shade of Goldenrod/Gold background */
+            border-color: #DAA520;
+            box-shadow: 0 0 5px rgba(218, 165, 32, 0.5);
+        }
+        .modal-body-wrapper {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        /* FIX FOR TAB LAYOUT: Guarantee single-line layout by adjusting padding and using flex-nowrap on larger screens */
+        .category-tabs {
+            /* Prevent wrapping on medium screens and larger */
+            flex-wrap: wrap; 
+        }
+
+        .category-tabs > button {
+            /* Adjusted padding and font size for better fit */
+            padding-left: 0.75rem; /* px-3 */
+            padding-right: 0.75rem; /* px-3 */
+            font-size: 0.875rem; /* text-sm */
+            flex-shrink: 0; /* Ensure buttons don't shrink */
+        }
+        
+        /* Specific Fix for tablet/desktop alignment */
+        @media (min-width: 768px) {
+            .category-tabs {
+                flex-wrap: nowrap; /* Force one line on desktop */
+                justify-content: space-between; /* Spread buttons evenly */
+            }
+            .category-tabs > button {
+                margin-right: 0.5rem;
+                margin-bottom: 0;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex items-start justify-center p-4 sm:p-8">
+
+    <div id="app" class="w-full max-w-5xl bg-white rounded-xl p-4 sm:p-8 kiosk-card">
+        <!-- UPDATED TITLE FOR MAMA'S KITCHEN -->
+        <h1 class="text-4xl font-extrabold text-primary mb-6 text-center border-b-4 border-secondary pb-2">
+            🍲 Mama's Kitchen: Authentic Filipino Eats
+        </h1>
+
+        <!-- Main Layout: Now a single column for Menu then Cart -->
+        <div class="grid grid-cols-1 gap-8">
+
+            <!-- 1. RESTAURANT MENU SECTION -->
+            <div>
+                <!-- CATEGORY TABS -->
+                <div class="category-tabs flex flex-wrap mb-6 border-b border-gray-200 pb-3">
+                    <!-- Tabs rendered here by JavaScript -->
+                </div>
+
+                <h2 id="categoryTitle" class="text-2xl font-semibold mb-4 text-darkbg"></h2>
+                
+                <!-- FIX: Added min-h-[500px] to menu container to prevent layout shifts/jumps -->
+                <div id="menu" class="min-h-[500px]">
+                    <!-- Menu Items rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- 2. ORDER CART SECTION -->
+            <div class="bg-gray-50 p-4 rounded-lg shadow-inner">
+                <h2 class="text-2xl font-semibold mb-4 border-b pb-2 text-primary">🛒 Your Order Cart</h2>
+
+                <div id="cart" class="min-h-[100px] mb-4 space-y-2">
+                    <p class="text-gray-500 italic" id="empty-cart-message">Your cart is empty. Please select an item.</p>
+                    <!-- Cart Items rendered here by JavaScript -->
+                </div>
+                
+                <!-- DISCOUNT SELECTION SECTION -->
+                <div class="mt-4 border-t pt-4">
+                    <h3 class="text-lg font-semibold text-darkbg mb-2">🏷️ Apply Discount</h3>
+                    <div class="flex flex-wrap gap-4" onchange="renderCart()">
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="discount" value="none" checked class="form-radio text-primary h-4 w-4">
+                            <span class="text-sm text-gray-700">None</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="discount" value="senior" class="form-radio text-primary h-4 w-4">
+                            <span class="text-sm text-gray-700">Senior Citizen (20%)</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="discount" value="pwd" class="form-radio text-primary h-4 w-4">
+                            <span class="text-sm text-gray-700">PWD (20%)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Totals Section - Currency display handled by JS -->
+                <div id="totals" class="border-t pt-4 space-y-2 mt-4">
+                    <div class="flex justify-between text-gray-700">
+                        <span>Subtotal (VAT Incl.):</span>
+                        <span id="subtotalDisplay" class="font-medium">₱0.00</span>
+                    </div>
+                    
+                    <div id="discountRow" class="flex justify-between text-red-600 font-bold" style="display: none;">
+                        <span>Discount (20%):</span>
+                        <span id="discountDisplay">-₱0.00</span>
+                    </div>
+                    
+                    <div class="flex justify-between text-gray-700">
+                        <span>VAT (12%):</span>
+                        <span id="taxDisplay" class="font-medium">₱0.00</span>
+                    </div>
+                    
+                    <div class="flex justify-between text-3xl font-bold text-darkbg border-t mt-2 pt-2">
+                        <span>Total Payable:</span>
+                        <span id="totalDisplay" class="text-primary">₱0.00</span>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-6 flex gap-4">
+                    <button id="clearBtn" onclick="clearOrder()" class="w-full py-3 bg-red-800 text-white font-bold rounded-lg hover:bg-red-900 transition duration-150 shadow-md">
+                        Clear Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- --- JAVASCRIPT LOGIC --- -->
+    <script>
+        // =======================================================================================
+        // ========================= START OF JAVASCRIPT LOGIC (Internal Script) =================
+        // =======================================================================================
+        
+        // --- DATA STRUCTURES ---
+        
+        // Define Categories and set default active category
+        const menuCategories = [
+            'Appetizers',
+            'Meat & Poultry',
+            'Seafood & Vegetables',
+            'Soups & Stews',
+            'Noodles & Rice',
+            'Desserts',
+            'Drinks'
+        ];
+        let activeCategory = 'Meat & Poultry'; // Default view set to a popular category
+
+        const menu = [
+            // === APPETIZERS (Currently 3, need 6) ===
+            { id: 10, name: "Lumpiang Shanghai (20 pcs)", price: 280.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Lumpia", isCustomizable: false, category: 'Appetizers', 
+              description: "Crispy fried spring rolls, a popular appetizer or side dish.", ingredients: ["Ground Pork", "Carrots", "Onions", "Spring Roll Wrapper"] },
+            { id: 11, name: "Crispy Tokwa't Baboy", price: 320.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Tokwa", isCustomizable: true, category: 'Appetizers',
+                description: "Deep-fried tofu and crispy pork belly tossed in a savory, tangy vinegar-soy sauce.", ingredients: ["Tofu", "Pork Belly", "Soy Sauce", "Vinegar", "Onions"],
+                customOptions: {
+                    basePrice: 320.00,
+                    options: [
+                        { label: "Regular Serving", priceDelta: 0, description: "Classic vinegar soy dip" },
+                        { label: "Large Serving", priceDelta: 100.00, description: "Good for 3-4 pax" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 21, name: "Chicharon Bulaklak", price: 350.00, imageUrl: "https://placehold.co/100x100/800000/FFFFFF?text=Chicharon", isCustomizable: false, category: 'Appetizers',
+              description: "A decadent, crunchy, deep-fried pork delicacy, best served with vinegar.", ingredients: ["Pork Mesentery", "Salt", "Pepper"] },
+            { id: 29, name: "Kilawin na Tanigue", price: 390.00, imageUrl: "https://placehold.co/100x100/2980b9/FFFFFF?text=Kinilaw", isCustomizable: false, category: 'Appetizers', // New Item
+              description: "Fresh raw fish marinated in vinegar, ginger, and chilies. The Filipino version of ceviche.", ingredients: ["Tanigue (Spanish Mackerel)", "Vinegar", "Ginger", "Onions", "Chili"] },
+            { id: 30, name: "Salted Egg Prawns", price: 450.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Prawns", isCustomizable: false, category: 'Appetizers', // New Item
+              description: "Crispy prawns tossed in a creamy, savory sauce made from salted egg yolks.", ingredients: ["Prawns", "Salted Egg Yolks", "Butter", "Curry Leaves"] },
+            { id: 31, name: "Fish Skin Chips", price: 180.00, imageUrl: "https://placehold.co/100x100/E5E7EB/1F2937?text=Chips", isCustomizable: false, category: 'Appetizers', // New Item
+              description: "Deep-fried salmon skin seasoned with chili and salt. Highly addictive.", ingredients: ["Salmon Skin", "Flour", "Chili Powder", "Salt"] },
+            
+            // === MEAT & POULTRY (Currently 6, correct) ===
+            { id: 1, name: "Chicken Adobo", price: 180.00, imageUrl: "https://placehold.co/100x100/800000/FFFFFF?text=Adobo", isCustomizable: true, category: 'Meat & Poultry',
+                description: "The national dish! Chicken slow-cooked in a blend of soy sauce, vinegar, garlic, and peppercorns until tender. Savory and slightly sour.", ingredients: ["Chicken", "Soy Sauce", "Vinegar", "Garlic", "Bay Leaves"],
+                customOptions: {
+                    basePrice: 180.00,
+                    options: [
+                        { label: "Adobo sa Suka", priceDelta: 0, description: "Traditional, tangy and savory" },
+                        { label: "Adobo sa Gata", priceDelta: 30.00, description: "Cooked in rich coconut milk" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 2, name: "Lechon Kawali", price: 250.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Lechon", isCustomizable: false, category: 'Meat & Poultry',
+              description: "Crispy deep-fried pork belly. The skin is crackling, and the meat is tender. Served with liver sauce (sarsa).", ingredients: ["Pork Belly", "Salt", "Bay Leaves", "Oil"] },
+            { id: 3, name: "Beef Kare-Kare", price: 450.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Kare", isCustomizable: false, category: 'Meat & Poultry',
+              description: "Beef and vegetables stewed in a thick, rich peanut sauce. Served traditionally with a side of salty shrimp paste (bagoong).", ingredients: ["Beef", "Peanut Butter", "Annatto", "Vegetables", "Shrimp Paste"] },
+            { id: 22, name: "Pork Sisig", price: 310.00, imageUrl: "https://placehold.co/100x100/800000/FFD700?text=Sisig", isCustomizable: true, category: 'Meat & Poultry',
+                description: "A sizzling plate of chopped pork, onions, and chili, seasoned with calamansi and vinegar. Best enjoyed hot.", ingredients: ["Pork Cheek/Ear", "Onions", "Calamansi (Philippine Lime)", "Chili"],
+                customOptions: {
+                    basePrice: 310.00,
+                    options: [
+                        { label: "Pork Sisig (Regular)", priceDelta: 0, description: "With egg and chili" },
+                        { label: "Chicken Sisig", priceDelta: 0, description: "Lighter chicken option" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 27, name: "Bicol Express", price: 330.00, imageUrl: "https://placehold.co/100x100/800000/FFD700?text=Bicol", isCustomizable: false, category: 'Meat & Poultry',
+              description: "A spicy and creamy pork stew from the Bicol region, cooked with chili peppers and rich coconut milk.", ingredients: ["Pork", "Coconut Milk", "Chili Peppers", "Shrimp Paste"] },
+            { id: 28, name: "Caldereta (Beef)", price: 480.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Cald", isCustomizable: false, category: 'Meat & Poultry',
+              description: "A hearty and tangy beef stew with potatoes, carrots, and bell peppers, cooked in tomato sauce and liver spread.", ingredients: ["Beef", "Tomato Sauce", "Potatoes", "Carrots", "Bell Peppers"] }, 
+
+            // === SEAFOOD & VEGETABLES (Currently 3, need 6) ===
+            { id: 12, name: "Crispy Pompano", price: 420.00, imageUrl: "https://placehold.co/100x100/00CC00/FFFFFF?text=Fish", isCustomizable: false, category: 'Seafood & Vegetables',
+              description: "Whole pompano fish, deep-fried until golden and crispy. Simple and delicious, served with a soy-vinegar dipping sauce.", ingredients: ["Pompano Fish", "Salt", "Pepper", "Soy-Vinegar Dip"] },
+            { id: 13, name: "Pinakbet", price: 280.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Veg", isCustomizable: false, category: 'Seafood & Vegetables',
+              description: "Mixed vegetables (squash, eggplant, okra, bitter melon) sautéed with shrimp paste and sometimes pork chunks.", ingredients: ["Squash", "Eggplant", "Okra", "Bitter Melon", "Shrimp Paste"] },
+            { id: 23, name: "Gising-Gising", price: 290.00, imageUrl: "https://placehold.co/100x100/008000/FFD700?text=Gising", isCustomizable: false, category: 'Seafood & Vegetables',
+              description: "Chopped winged beans and chili peppers cooked in a thick and spicy coconut cream sauce. A wake-up call for your taste buds!", ingredients: ["Winged Beans (Sigarilyas)", "Coconut Milk", "Chili", "Shrimp Paste"] },
+            { id: 32, name: "Butter Garlic Shrimp", price: 550.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Shrimp", isCustomizable: false, category: 'Seafood & Vegetables', // New Item
+              description: "Succulent shrimp sautéed in rich butter and fresh garlic.", ingredients: ["Shrimp", "Butter", "Garlic", "Parsley"] },
+            { id: 33, name: "Laing (Taro Leaves in Coconut Milk)", price: 310.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Laing", isCustomizable: false, category: 'Seafood & Vegetables', // New Item
+              description: "Taro leaves cooked slowly in thick coconut cream with chili and shrimp paste.", ingredients: ["Taro Leaves", "Coconut Milk", "Chili", "Shrimp Paste"] },
+            { id: 34, name: "Relyenong Talong", price: 260.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Talong", isCustomizable: false, category: 'Seafood & Vegetables', // New Item
+              description: "Grilled eggplant omelet stuffed with savory ground pork.", ingredients: ["Eggplant", "Ground Pork", "Eggs", "Onions"] },
+
+            // === SOUPS & STEWS (Currently 3, need 6) ===
+            { id: 4, name: "Sinigang na Baboy", price: 380.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Sinigang", isCustomizable: true, category: 'Soups & Stews',
+                description: "A distinctly sour and savory soup, soured by tamarind. It's filled with meat and various vegetables.", ingredients: ["Pork/Beef/Shrimp", "Tamarind Broth", "Radish", "Taro", "Water Spinach"],
+                customOptions: {
+                    basePrice: 380.00,
+                    options: [
+                        { label: "Sinigang na Baboy (Pork)", priceDelta: 0, description: "Classic tamarind sour soup" },
+                        { label: "Sinigang na Hipon (Shrimp)", priceDelta: 50.00, description: "Shrimp sinigang" },
+                        { label: "Sinigang na Baka (Beef)", priceDelta: 70.00, description: "Tender beef chunks" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 5, name: "Bulalo Soup (Large)", price: 650.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Bulalo", isCustomizable: false, category: 'Soups & Stews',
+              description: "A warm and soothing beef shank soup with bone marrow, corn, and vegetables. Famous in Tagaytay.", ingredients: ["Beef Shank", "Bone Marrow", "Cabbage", "Corn", "Potatoes"] },
+            { id: 24, name: "Nilaga", price: 360.00, imageUrl: "https://placehold.co/100x100/E5E7EB/800000?text=Nilaga", isCustomizable: false, category: 'Soups & Stews',
+              description: "A simple, clear broth soup featuring tender boiled beef, potatoes, and cabbage.", ingredients: ["Beef", "Broth", "Cabbage", "Potatoes", "Peppercorns"] },
+            { id: 35, name: "Sopas (Creamy Chicken Macaroni)", price: 190.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Sopas", isCustomizable: false, category: 'Soups & Stews', // New Item
+              description: "A comforting Filipino macaroni soup with chicken, milk, and vegetables.", ingredients: ["Chicken", "Macaroni", "Milk", "Carrots", "Cabbage"] },
+            { id: 36, name: "Molo Soup (Pork Dumpling)", price: 250.00, imageUrl: "https://placehold.co/100x100/800000/FFFFFF?text=Molo", isCustomizable: false, category: 'Soups & Stews', // New Item
+              description: "A delicate clear broth soup with savory pork dumplings (wontons).", ingredients: ["Pork Dumplings", "Chicken Broth", "Chives"] },
+            { id: 37, name: "Tinolang Manok", price: 340.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Tinola", isCustomizable: false, category: 'Soups & Stews', // New Item
+              description: "A light and flavorful ginger-based chicken soup with green papaya and chili leaves.", ingredients: ["Chicken", "Ginger", "Green Papaya", "Chili Leaves"] },
+
+            // === NOODLES & RICE (Currently 3, need 6) ===
+            { id: 6, name: "Pancit Canton", price: 220.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Pancit", isCustomizable: true, category: 'Noodles & Rice',
+                description: "Stir-fried egg noodles mixed with meat and a variety of colorful vegetables, seasoned with soy sauce.", ingredients: ["Egg Noodles", "Pork/Chicken", "Cabbage", "Carrots", "Soy Sauce"],
+                customOptions: {
+                    basePrice: 220.00,
+                    options: [
+                        { label: "Solo Serving", priceDelta: 0, description: "Best for 1-2 people" },
+                        { label: "Platter (Good for 4)", priceDelta: 180.00, description: "Great for groups" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 7, name: "Garlic Fried Rice (Sinangag)", price: 90.00, imageUrl: "https://placehold.co/100x100/E5E7EB/1F2937?text=Sinangag", isCustomizable: false, category: 'Noodles & Rice',
+              description: "Steamed rice fried with toasted garlic cloves and seasoned lightly. Perfect pairing for any meal.", ingredients: ["Rice", "Garlic", "Oil"] },
+            { id: 8, name: "Plain Rice", price: 25.00, imageUrl: "https://placehold.co/100x100/E5E7EB/1F2937?text=Rice", isCustomizable: false, category: 'Noodles & Rice',
+              description: "Steamed white rice, the foundation of every Filipino meal.", ingredients: ["Rice"] },
+            { id: 38, name: "Pancit Palabok", price: 240.00, imageUrl: "https://placehold.co/100x100/800000/FFD700?text=Palabok", isCustomizable: false, category: 'Noodles & Rice', // New Item
+              description: "Thin noodles covered in a thick, savory shrimp-based gravy, topped with pork cracklings, shrimp, and boiled eggs.", ingredients: ["Rice Noodles", "Shrimp Gravy", "Shrimp", "Pork Cracklings", "Egg"] },
+            { id: 39, name: "Pancit Bihon", price: 210.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Bihon", isCustomizable: false, category: 'Noodles & Rice', // New Item
+              description: "Thin rice noodles sautéed with vegetables, meat (pork/chicken), and savory sauce.", ingredients: ["Rice Vermicelli", "Pork/Chicken", "Carrots", "Cabbage", "Soy Sauce"] },
+            { id: 40, name: "Chow Fan (Fried Rice)", price: 120.00, imageUrl: "https://placehold.co/100x100/E5E7EB/1F2937?text=Chow", isCustomizable: false, category: 'Noodles & Rice', // New Item
+              description: "Simple, flavorful Chinese-style fried rice with mixed ingredients.", ingredients: ["Rice", "Soy Sauce", "Egg", "Vegetables", "Meat"] },
+
+            // === DESSERTS (Currently 3, need 6) ===
+            { id: 9, name: "Halo-Halo Special", price: 110.00, imageUrl: "https://placehold.co/100x100/9b59b6/FFFFFF?text=Halo", isCustomizable: false, category: 'Desserts',
+              description: "A popular cold dessert featuring shaved ice, milk, sweet beans, jellies, and topped with ice cream and Leche Flan.", ingredients: ["Shaved Ice", "Milk", "Sweet Beans", "Jellies", "Leche Flan", "Ice Cream"] },
+            { id: 14, name: "Leche Flan", price: 75.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Flan", isCustomizable: false, category: 'Desserts',
+              description: "A creamy custard dessert baked with a soft caramel layer on top.", ingredients: ["Egg Yolks", "Condensed Milk", "Caramelized Sugar"] },
+            { id: 25, name: "Buko Pandan", price: 80.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Pandan", isCustomizable: false, category: 'Desserts',
+              description: "A chilled dessert made from shredded young coconut (buko), pandan-flavored gelatin, and sweet cream.", ingredients: ["Coconut Strips", "Pandan Jelly", "Cream", "Condensed Milk"] },
+            { id: 41, name: "Mais con Yelo", price: 95.00, imageUrl: "https://placehold.co/100x100/FFD700/800000?text=Mais", isCustomizable: false, category: 'Desserts', // New Item
+              description: "A cool, sweet dessert of crushed ice, sweet corn kernels, milk, and sugar.", ingredients: ["Crushed Ice", "Sweet Corn", "Milk", "Sugar"] },
+            { id: 42, name: "Saba con Yelo", price: 95.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Saba", isCustomizable: false, category: 'Desserts', // New Item
+              description: "Sweetened sliced plantains (saba) mixed with shaved ice and milk.", ingredients: ["Plantains (Saba)", "Shaved Ice", "Milk", "Sugar Syrup"] },
+            { id: 43, name: "Turon (Banana Lumpia)", price: 60.00, imageUrl: "https://placehold.co/100x100/800000/FFD700?text=Turon", isCustomizable: false, category: 'Desserts', // New Item
+              description: "Sweet banana and jackfruit wrapped in a thin spring roll wrapper and fried until golden brown, drizzled with caramel.", ingredients: ["Banana", "Jackfruit", "Spring Roll Wrapper", "Brown Sugar"] },
+
+            // === DRINKS (Currently 3, need 6) ===
+            { id: 15, name: "Sago't Gulaman", price: 60.00, imageUrl: "https://placehold.co/100x100/2980b9/FFFFFF?text=Sago", isCustomizable: false, category: 'Drinks',
+              description: "A sweet, refreshing drink made with brown sugar syrup, tapioca pearls (sago), and gelatin cubes (gulaman).", ingredients: ["Tapioca Pearls (Sago)", "Gelatin (Gulaman)", "Brown Sugar Syrup"] },
+            { id: 16, name: "Fresh Buko Juice", price: 80.00, imageUrl: "https://placehold.co/100x100/008000/FFFFFF?text=Buko", isCustomizable: false, category: 'Drinks',
+              description: "The refreshing water taken directly from a young coconut.", ingredients: ["Young Coconut Water"] },
+            { id: 26, name: "Bottled Water", price: 35.00, imageUrl: "https://placehold.co/100x100/E5E7EB/2980b9?text=Water", isCustomizable: false, category: 'Drinks',
+              description: "Plain bottled water.", ingredients: ["Purified Water"] },
+            { id: 44, name: "Iced Tea (Bottomless)", price: 65.00, imageUrl: "https://placehold.co/100x100/800000/FFFFFF?text=Tea", isCustomizable: false, category: 'Drinks', // New Item
+              description: "Sweetened iced tea, perfect for cooling down.", ingredients: ["Black Tea", "Sugar", "Lemon"] },
+            { id: 45, name: "Softdrinks (Coke/Sprite)", price: 45.00, imageUrl: "https://placehold.co/100x100/2980b9/FFFFFF?text=Soda", isCustomizable: true, category: 'Drinks', // New Item
+                description: "Choose your standard carbonated beverage.", ingredients: ["Carbonated Water", "Syrup", "Flavoring"],
+                customOptions: {
+                    basePrice: 45.00,
+                    options: [
+                        { label: "Coke", priceDelta: 0, description: "The classic cola" },
+                        { label: "Sprite", priceDelta: 0, description: "Lemon-lime soda" },
+                    ],
+                    defaultChoice: 0
+                }
+            },
+            { id: 46, name: "Coffee Barako", price: 80.00, imageUrl: "https://placehold.co/100x100/A0522D/FFFFFF?text=Coffee", isCustomizable: false, category: 'Drinks', // New Item
+              description: "Strong, native Philippine coffee from Batangas. Served hot.", ingredients: ["Barako Coffee Beans", "Hot Water"] },
+        ];
+
+        // The Cart state: stores item ID, quantity, and a unique identifier for custom items
+        let cart = {};
+        const TAX_RATE = 0.12; 
+        const DISCOUNT_RATE = 0.20; // 20% Senior/PWD discount
+        const CURRENCY = '₱';
+        let customItemIdCounter = 1000; 
+
+        // --- DOM ELEMENTS ---
+        const menuElement = document.getElementById('menu');
+        const cartElement = document.getElementById('cart');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+        const subtotalDisplay = document.getElementById('subtotalDisplay');
+        const taxDisplay = document.getElementById('taxDisplay');
+        const totalDisplay = document.getElementById('totalDisplay');
+        const discountRow = document.getElementById('discountRow');
+        const discountDisplay = document.getElementById('discountDisplay');
+        const categoryTitleElement = document.getElementById('categoryTitle'); // New element
+        const tabsContainer = document.querySelector('.category-tabs'); // New container
+
+        // --- FUNCTIONS ---
+
+        /**
+         * Changes the active category and re-renders the tabs and menu.
+         * @param {string} category 
+         */
+        function changeCategory(category) {
+            activeCategory = category;
+            renderTabs(); 
+            renderMenu(); 
+        }
+
+        /**
+         * Renders the category tabs at the top of the menu.
+         */
+        function renderTabs() {
+            tabsContainer.innerHTML = '';
+            
+            menuCategories.forEach(category => {
+                const isActive = category === activeCategory;
+                const buttonClass = isActive
+                    ? 'px-4 py-2 bg-primary text-white font-bold rounded-lg shadow-md transition duration-150'
+                    : 'px-4 py-2 bg-gray-100 text-darkbg font-semibold rounded-lg hover:bg-gray-200 transition duration-150';
+                    
+                const button = document.createElement('button');
+                // FIX: Added type="button" to prevent unwanted form submissions/scroll jumps
+                button.setAttribute('type', 'button'); 
+                button.className = buttonClass;
+                button.textContent = category;
+                // Important: Use the changeCategory function for clicks
+                button.setAttribute('onclick', `changeCategory('${category}')`);
+                tabsContainer.appendChild(button);
+            });
+        }
+
+
+        /**
+         * Renders the menu list filtered by the active category.
+         */
+        function renderMenu() {
+            menuElement.innerHTML = '';
+            
+            // 1. Determine Layout Class (Now applied universally to ALL categories)
+            const layoutClass = 'grid grid-cols-2 gap-4 md:grid-cols-3'; 
+            
+            // Apply the layout class to the menu container
+            menuElement.className = layoutClass; 
+            
+            // 2. Filter the menu based on the active category
+            const filteredMenu = menu.filter(item => item.category === activeCategory);
+            
+            // 3. Update the Category Title
+            categoryTitleElement.textContent = activeCategory + ' (Tap to Choose)';
+
+            // 4. Render items
+            filteredMenu.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.setAttribute('onclick', `selectItem(${item.id})`);
+                
+                // Use the horizontal card layout (previously only for Desserts) for ALL items
+                itemDiv.className = 'flex flex-col items-center justify-start p-4 bg-white rounded-lg shadow-md border border-gray-200 transition-all duration-150 menu-item-card text-center min-h-[180px]';
+                itemDiv.innerHTML = `
+                    <img src="${item.imageUrl}" alt="${item.name}" 
+                         class="w-20 h-20 object-cover rounded-md shadow-sm border border-gray-100 mb-2"
+                         onerror="this.onerror=null; this.src='https://placehold.co/100x100/94a3b8/ffffff?text=Image+Missing';">
+                    <span class="text-gray-800 font-bold block text-sm">${item.name}</span>
+                    <span class="text-lg text-secondary font-extrabold mt-1">${CURRENCY}${item.price.toFixed(2)}</span>
+                    ${item.isCustomizable ? '<span class="text-xs text-primary block mt-1 font-semibold">Tap for Options</span>' : ''}
+                `;
+                
+                menuElement.appendChild(itemDiv);
+            });
+        }
+
+        /**
+         * Determines whether to show the customization modal or add the item directly.
+         * @param {number} itemId 
+         */
+        function selectItem(itemId) {
+            const item = menu.find(i => i.id === itemId);
+            if (item && item.isCustomizable) {
+                openCustomizationModal(item);
+            } else if (item) {
+                // Now opens the Info Modal for all simple items
+                openInfoModal(item);
+            }
+        }
+
+        /**
+         * Adds a simple, non-customizable item to the cart.
+         * @param {object} item - The menu item object.
+         */
+        function addToCartSimple(item) {
+            // Use original ID as cart key
+            const itemKey = item.id.toString();
+            // Find an existing entry if it's a simple item
+            const existingEntry = cart[itemKey];
+
+            if (existingEntry) {
+                 existingEntry.count += 1;
+            } else {
+                 cart[itemKey] = { count: 1, item: item };
+            }
+            renderCart();
+        }
+
+        /**
+         * NEW: Generates and shows the modal for non-customizable items (for description/info only).
+         * @param {object} item - The item to display.
+         */
+        function openInfoModal(item) {
+            
+            // Reusing the description block structure
+            const descriptionBlock = `
+                <div class="bg-gray-100 p-4 rounded-lg mb-6 border-l-4 border-secondary">
+                    <p class="text-sm italic text-darkbg font-semibold">${item.description || "Authentic Filipino dish."}</p>
+                    <p class="text-xs text-gray-700 mt-2">
+                        <span class="font-bold">Key Ingredients:</span> ${item.ingredients ? item.ingredients.join(', ') : 'Not specified.'}
+                    </p>
+                </div>
+            `;
+            
+            const infoHtml = `
+                <div class="modal-body-wrapper">
+                    ${descriptionBlock}
+                    <div class="mt-6 text-center">
+                        <span class="text-xl font-bold text-darkbg">Price: </span>
+                        <span class="text-3xl font-extrabold text-primary">${CURRENCY}${item.price.toFixed(2)}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Show modal, and on Confirm, add the item to the cart
+            showCustomModal(`${item.name} Details`, infoHtml, (confirmed) => {
+                if (confirmed) {
+                    addToCartSimple(item);
+                }
+            }, true); // Use true for custom content
+            
+            // Temporarily change the Confirm button text for clarity in this modal
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            confirmBtn.textContent = `Add 1 ${item.name}`;
+            
+        }
+
+        /**
+         * Generates the HTML content for the customization modal.
+         * @param {object} item - The item to customize.
+         * @returns {string} HTML string.
+         */
+        function generateCustomizationModalHTML(item) {
+            const basePrice = item.customOptions.basePrice;
+            
+            // --- Description and Ingredients Block ---
+            const descriptionBlock = `
+                <div class="bg-gray-100 p-4 rounded-lg mb-6 border-l-4 border-secondary">
+                    <p class="text-sm italic text-darkbg font-semibold">${item.description || "Authentic Filipino dish."}</p>
+                    <p class="text-xs text-gray-700 mt-2">
+                        <span class="font-bold">Key Ingredients:</span> ${item.ingredients ? item.ingredients.join(', ') : 'Not specified.'}
+                    </p>
+                </div>
+            `;
+            // ---------------------------------------------
+
+            let html = `
+                <div class="modal-body-wrapper">
+                    
+                    ${descriptionBlock} <!-- Inserted Description Block -->
+                    
+                    <p class="text-gray-600 mb-4 font-semibold">Select your preference:</p>
+                    <div id="option-list" class="space-y-3">
+            `;
+
+            item.customOptions.options.forEach((option, index) => {
+                const finalPrice = basePrice + option.priceDelta;
+                const priceText = `(Total: ${CURRENCY}${finalPrice.toFixed(2)})`;
+                const radioId = `option-${item.id}-${index}`;
+                
+                html += `
+                    <label for="${radioId}" class="custom-option-label flex items-center justify-between p-4 bg-white rounded-md shadow-sm cursor-pointer hover:bg-gray-50 transition duration-100">
+                        <div class="flex flex-col">
+                            <span class="font-bold text-lg text-gray-800">${option.label}</span>
+                            <span class="text-sm text-gray-500">${option.description}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-lg font-extrabold text-primary">${priceText}</span>
+                            <input type="radio" id="${radioId}" name="combo-option" value="${index}" 
+                               class="form-radio h-6 w-6 text-primary focus:ring-primary"
+                               data-price="${finalPrice.toFixed(2)}"
+                               data-description="${option.description}"
+                               ${index === item.customOptions.defaultChoice ? 'checked' : ''}>
+                        </div>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                    
+                </div>
+                <div class="mt-6 text-center border-t pt-4">
+                    <span class="text-xl font-bold text-darkbg">Final Price: </span>
+                    <span id="modal-final-price" class="text-3xl font-extrabold text-primary"></span>
+                </div>
+            `;
+            return html;
+        }
+
+        /**
+         * Shows the customization modal for a specific item.
+         * @param {object} item - The item to customize.
+         */
+        function openCustomizationModal(item) {
+            const customContentHtml = generateCustomizationModalHTML(item);
+            
+            showCustomModal(`Customize ${item.name}`, customContentHtml, (confirmed) => {
+                if (confirmed) {
+                    addToCartCustom(item);
+                }
+            }, true); // Pass true to enable custom HTML handling
+
+            // Initial price update and radio button listener setup
+            const modal = document.getElementById('customModal');
+            const priceDisplay = document.getElementById('modal-final-price');
+            
+            // Note: Must wait for the modal to be visible before querying elements inside modalBody
+            const updatePrice = () => {
+                const checkedRadio = modal.querySelector('input[name="combo-option"]:checked');
+                if (checkedRadio) {
+                    const price = parseFloat(checkedRadio.getAttribute('data-price'));
+                    priceDisplay.textContent = `${CURRENCY}${price.toFixed(2)}`;
+                }
+            };
+            
+            // Delay listener setup until after the modal is shown and populated
+            setTimeout(() => {
+                const radios = modal.querySelectorAll('input[name="combo-option"]');
+                radios.forEach(radio => radio.addEventListener('change', updatePrice));
+                updatePrice(); // Set initial price
+            }, 50); 
+        }
+
+        /**
+         * Adds the fully customized item to the cart using a unique ID.
+         * @param {object} baseItem - The original menu item.
+         */
+        function addToCartCustom(baseItem) {
+            const modal = document.getElementById('customModal');
+            const checkedRadio = modal.querySelector('input[name="combo-option"]:checked');
+
+            if (checkedRadio) {
+                const finalPrice = parseFloat(checkedRadio.getAttribute('data-price'));
+                const description = checkedRadio.getAttribute('data-description');
+                
+                // Custom items always get a unique key, regardless of price/description to track them separately.
+                const uniqueCartKey = `CUST-${customItemIdCounter++}`;
+                
+                const customItem = {
+                    name: `${baseItem.name} (${description})`,
+                    price: finalPrice,
+                    id: baseItem.id, // Store original ID for reference
+                    cartKey: uniqueCartKey // Unique key for cart management
+                };
+                
+                // Add to cart dictionary using the unique key
+                cart[uniqueCartKey] = { count: 1, item: customItem };
+                renderCart();
+            }
+        }
+
+
+        /**
+         * Decrements the quantity of an item in the cart.
+         * @param {string} cartKey - The unique key (original ID or CUST-ID) of the item to remove.
+         */
+        function removeFromCart(cartKey) {
+            const itemEntry = cart[cartKey];
+            if (!itemEntry) return;
+
+            // Only decrement the count if it's a simple item (key is just the ID string)
+            if (itemEntry.count > 1 && !cartKey.startsWith('CUST-')) {
+                itemEntry.count -= 1;
+            } else {
+                // For custom items (which are single entries) or simple items with count 1, delete the unique entry
+                delete cart[cartKey];
+            }
+            renderCart();
+        }
+
+        /**
+         * Clears the cart state and updates the UI.
+         */
+        function clearOrder() {
+            showCustomModal("Confirm Clear Order", "Are you sure you want to clear your entire order?", (confirmed) => {
+                if(confirmed) {
+                    cart = {}; // Reset the cart object
+                    renderCart();
+                }
+            }, false); // Pass false for simple confirmation modal
+        }
+
+        /**
+         * Calculates subtotal, discount, tax, and total based on the current cart state.
+         * IMPORTANT: VAT is calculated on the VAT-exclusive price after discount.
+         * @returns {object} {subtotal, vatExclusiveSubtotal, discountAmount, tax, total}
+         */
+        function calculateTotals() {
+            let subtotal = 0; // Total price including VAT
+            
+            for (const cartKey in cart) {
+                if (cart.hasOwnProperty(cartKey)) {
+                    const entry = cart[cartKey];
+                    subtotal += entry.item.price * entry.count;
+                }
+            }
+
+            // 1. Calculate VAT Exclusive Subtotal (The Price Before VAT)
+            // Price = VAT Exclusive Price * (1 + VAT Rate)
+            // VAT Exclusive Price = Price / (1 + VAT Rate)
+            const vatExclusiveSubtotal = subtotal / (1 + TAX_RATE);
+            
+            // 2. Determine Discount
+            const selectedDiscount = document.querySelector('input[name="discount"]:checked').value;
+            let discountAmount = 0;
+            
+            if (selectedDiscount !== 'none') {
+                // The 20% discount is applied to the VAT-exclusive subtotal.
+                discountAmount = vatExclusiveSubtotal * DISCOUNT_RATE;
+            }
+            
+            // 3. Calculate New VAT Exclusive Price (Net Price)
+            const netVatExclusivePrice = vatExclusiveSubtotal - discountAmount;
+            
+            // 4. Calculate Final VAT
+            // In the Philippines, Senior/PWD discounts exempt the user from the *12% VAT* on the discountable portion.
+            // A simpler, standard approach is: New VAT = Net Price * VAT Rate
+            const finalVat = netVatExclusivePrice * TAX_RATE;
+
+            // 5. Calculate Total Payable
+            const totalPayable = netVatExclusivePrice + finalVat;
+
+            return { 
+                subtotal, // Subtotal including original VAT (used for display only)
+                vatExclusiveSubtotal, // Original price before VAT
+                discountAmount, // 20% discount applied to the VAT-exclusive price
+                tax: finalVat, // VAT applied to the net (discounted) price
+                total: totalPayable 
+            };
+        }
+
+        /**
+         * Renders the cart items and updates the totals display.
+         */
+        function renderCart() {
+            const { subtotal, discountAmount, tax, total } = calculateTotals();
+
+            cartElement.innerHTML = '';
+            const cartKeys = Object.keys(cart).filter(key => cart[key].count > 0);
+
+            // Toggle empty cart message visibility
+            if (cartKeys.length === 0) {
+                emptyCartMessage.style.display = 'block';
+            } else {
+                emptyCartMessage.style.display = 'none';
+
+                cartKeys.forEach(cartKey => {
+                    const entry = cart[cartKey];
+                    const quantity = entry.count;
+                    const item = entry.item;
+                    const itemTotal = item.price * quantity;
+
+                    const cartItemDiv = document.createElement('div');
+                    // Use different border style for custom items to distinguish them in the cart
+                    const borderColor = cartKey.startsWith('CUST-') ? 'border-l-4 border-secondary' : 'border';
+                    
+                    cartItemDiv.className = `flex justify-between items-center text-gray-800 bg-white p-2 rounded ${borderColor}`;
+                    cartItemDiv.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <!-- Button uses the unique cartKey for removal -->
+                            <button onclick="removeFromCart('${cartKey}')" 
+                                    class="bg-red-100 text-red-600 w-6 h-6 rounded-full text-xs font-bold hover:bg-red-200 transition">-</button>
+                            <span class="font-medium">${item.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-secondary">${CURRENCY}${itemTotal.toFixed(2)}</span>
+                            <span class="text-sm text-gray-500 block">x${quantity}</span>
+                        </div>
+                    `;
+                    cartElement.appendChild(cartItemDiv);
+                });
+            }
+
+            // --- Update Totals Display ---
+            subtotalDisplay.textContent = `${CURRENCY}${subtotal.toFixed(2)}`;
+            taxDisplay.textContent = `${CURRENCY}${tax.toFixed(2)}`;
+            totalDisplay.textContent = `${CURRENCY}${total.toFixed(2)}`;
+            
+            if (discountAmount > 0.009) {
+                discountRow.style.display = 'flex';
+                discountDisplay.textContent = `-${CURRENCY}${discountAmount.toFixed(2)}`;
+            } else {
+                discountRow.style.display = 'none';
+            }
+        }
+
+        // --- Custom Modal (Replaces alert/confirm) ---
+
+        /**
+         * Sets up the HTML structure for the custom confirmation modal.
+         */
+        function createModalHTML() {
+            const modalHtml = `
+                <div id="customModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+                    <div id="modalContentWrapper" class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 transform transition-all duration-300 scale-95 opacity-0">
+                        <h3 id="modalTitle" class="text-xl font-bold text-darkbg mb-3">Modal Title</h3>
+                        <div id="modalBody" class="text-gray-600 mb-6">Modal Body Content</div>
+                        <div class="flex justify-end space-x-3">
+                            <button id="modalCancelBtn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+                            <button id="modalConfirmBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-red-600 transition">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        /**
+         * Shows the custom modal with given content and confirmation callback.
+         */
+        function showCustomModal(title, bodyContent, onComplete, isCustomContent) {
+            const modal = document.getElementById('customModal');
+            const modalContentWrapper = document.getElementById('modalContentWrapper');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            const cancelBtn = document.getElementById('modalCancelBtn');
+
+            modalTitle.textContent = title;
+            
+            // Set body content based on type
+            if (isCustomContent) {
+                modalBody.innerHTML = bodyContent;
+                modalContentWrapper.classList.add('max-w-md'); // Make customization modal slightly wider
+                // The confirm button text is set specifically inside openInfoModal or stays default "Add to Cart" for customization
+            } else {
+                modalBody.textContent = bodyContent;
+                modalContentWrapper.classList.remove('max-w-md');
+                confirmBtn.textContent = "Confirm";
+            }
+
+            // Reset and set handlers
+            confirmBtn.onclick = null;
+            cancelBtn.onclick = null;
+
+            confirmBtn.onclick = () => {
+                hideModal();
+                onComplete(true); // Confirmed
+            };
+            cancelBtn.onclick = () => {
+                hideModal();
+                onComplete(false); // Cancelled
+            };
+            
+            function hideModal() {
+                modal.classList.add('hidden');
+                modalContentWrapper.classList.remove('scale-100', 'opacity-100');
+                modalContentWrapper.classList.add('scale-95', 'opacity-0');
+            }
+
+            // Show modal with animation
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContentWrapper.classList.remove('scale-95', 'opacity-0');
+                modalContentWrapper.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            createModalHTML();
+            renderTabs(); // Render tabs first
+            renderMenu(); // Render initial menu
+            renderCart(); // Initialize cart display (should show empty message)
+        };
+        // =======================================================================================
+        // ========================= END OF JAVASCRIPT LOGIC (Internal Script) ===================
+        // =======================================================================================
+    </script>
+</body>
+</html>
